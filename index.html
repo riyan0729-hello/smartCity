@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Energy Insight</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Poppins:wght@300;400;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+      :root {
+        --primary-color: #007bff;
+        --secondary-color: #28a745;
+        --background-light: #f8f9fa;
+        --background-dark: #e9ecef;
+        --text-dark: #343a40;
+        --text-light: #6c757d;
+        --border-color: #dee2e6;
+        --card-background: #ffffff;
+        --shadow-light: 0 4px 8px rgba(0, 0, 0, 0.05);
+        --shadow-medium: 0 6px 12px rgba(0, 0, 0, 0.1);
+      }
+
+      body {
+        font-family: "Poppins", sans-serif;
+        line-height: 1.7;
+        background-color: var(--background-light);
+        color: var(--text-dark);
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        min-height: 100vh;
+        padding: 2rem;
+        box-sizing: border-box;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1000px;
+        background: var(--card-background);
+        padding: 2.5rem 3rem;
+        border-radius: 12px;
+        box-shadow: var(--shadow-medium);
+        margin-top: 2rem;
+        margin-bottom: 2rem;
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-family: "Lato", sans-serif;
+        color: var(--primary-color);
+        margin-bottom: 1rem;
+      }
+
+      h1 {
+        text-align: center;
+        font-size: 2.5rem;
+        margin-bottom: 1.5rem;
+        color: var(--text-dark);
+      }
+
+      h1 .icon {
+        color: var(--primary-color);
+        margin-right: 10px;
+      }
+
+      p {
+        font-size: 1.05rem;
+        margin-bottom: 1.5rem;
+        color: var(--text-light);
+        text-align: center;
+      }
+
+      /* Upload Area */
+      .upload-area {
+        border: 2px dashed var(--border-color);
+        border-radius: 10px;
+        padding: 2.5rem;
+        text-align: center;
+        margin-bottom: 2rem;
+        background-color: var(--background-dark);
+        transition: all 0.3s ease;
+      }
+
+      .upload-area:hover {
+        border-color: var(--primary-color);
+        background-color: #f0f4f8;
+      }
+
+      #file-label {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 25px;
+        background-color: var(--primary-color);
+        color: white;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 1.1rem;
+        transition: background-color 0.2s ease, transform 0.2s ease;
+      }
+
+      #file-label:hover {
+        background-color: #0056b3;
+        transform: translateY(-2px);
+      }
+
+      #file-label i {
+        margin-right: 10px;
+      }
+
+      #file-upload {
+        display: none;
+      }
+
+      #file-name {
+        margin-top: 15px;
+        font-style: italic;
+        color: var(--text-light);
+        font-size: 0.95rem;
+      }
+
+      button {
+        display: block;
+        width: 100%;
+        padding: 15px;
+        background-color: var(--secondary-color);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 1.15rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.2s ease, transform 0.2s ease;
+        box-shadow: var(--shadow-light);
+      }
+
+      button:hover:not(:disabled) {
+        background-color: #218838;
+        transform: translateY(-2px);
+      }
+
+      button:disabled {
+        background-color: #9c9c9c;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+
+      /* Loading Spinner (fixed duplicate display rule) */
+      .loader {
+        display: none; /* hidden by default */
+        justify-content: center;
+        align-items: center;
+        height: 60px;
+        margin: 2rem auto;
+        color: var(--primary-color);
+        font-size: 2.5rem;
+        animation: spin 1.5s linear infinite;
+      }
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Results Area */
+      #results-container {
+        margin-top: 3rem;
+        padding-top: 2.5rem;
+        border-top: 1px solid var(--border-color);
+        display: none; /* Hidden by default */
+      }
+
+      #ai-report {
+        background-color: var(--background-dark);
+        padding: 2rem;
+        border-radius: 10px;
+        margin-bottom: 2rem;
+        box-shadow: var(--shadow-light);
+      }
+      #ai-report h2 {
+        color: var(--primary-color);
+        margin-bottom: 1rem;
+      }
+      #ai-report h3 {
+        color: var(--text-dark);
+        margin-top: 1.5rem;
+        margin-bottom: 0.8rem;
+      }
+      #ai-report p {
+        text-align: left;
+        color: var(--text-dark);
+        margin-bottom: 1rem;
+      }
+      #ai-report ul {
+        list-style-type: none;
+        padding: 0;
+      }
+      #ai-report ul li {
+        background-color: var(--card-background);
+        border-left: 4px solid var(--secondary-color);
+        padding: 1.2rem 1.5rem;
+        margin-bottom: 1.5rem;
+        border-radius: 8px;
+        box-shadow: var(--shadow-light);
+        line-height: 1.5;
+      }
+      #ai-report ul li strong {
+        color: var(--text-dark);
+      }
+
+      /* Chart Section Styling */
+      .chart-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-top: 2rem;
+      }
+
+      /* NEW: fix card and canvas heights so charts don’t grow vertically */
+      .chart-card {
+        background-color: var(--card-background);
+        padding: 1.5rem;
+        border-radius: 10px;
+        box-shadow: var(--shadow-light);
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        height: 360px; /* fixed, uniform card height */
+      }
+      .chart-card h3 {
+        text-align: center;
+        color: var(--text-dark);
+        margin-bottom: 1rem;
+        font-size: 1.3rem;
+      }
+      .chart-canvas {
+        flex: 1;
+        min-height: 0; /* allow canvas to size correctly */
+        /* Ensure inner area has a consistent height for the canvas */
+        height: 240px; /* you can tweak: 240–320px works well */
+      }
+      .chart-canvas canvas {
+        width: 100% !important;
+        height: 100% !important; /* force Chart.js to stay within wrapper */
+        display: block;
+      }
+
+      /* Error Message */
+      .error {
+        color: #dc3545;
+        font-weight: 600;
+        text-align: center;
+        margin-top: 1.5rem;
+        padding: 1rem;
+        background-color: #fdd;
+        border: 1px solid #dc3545;
+        border-radius: 8px;
+      }
+
+      /* Responsive Adjustments */
+      @media (max-width: 768px) {
+        body {
+          padding: 1rem;
+        }
+        .container {
+          padding: 1.5rem;
+          margin-top: 1rem;
+          margin-bottom: 1rem;
+        }
+        h1 {
+          font-size: 2rem;
+        }
+        .upload-area {
+          padding: 1.5rem;
+        }
+        #file-label {
+          font-size: 1rem;
+          padding: 10px 20px;
+        }
+        button {
+          font-size: 1rem;
+          padding: 12px;
+        }
+        #ai-report {
+          padding: 1.5rem;
+        }
+        .chart-grid {
+          grid-template-columns: 1fr;
+        }
+        .chart-card {
+          height: 340px;
+        } /* slightly shorter on phones */
+        .chart-canvas {
+          height: 240px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1><i class="fas fa-lightbulb icon"></i> AI Energy Insight</h1>
+      <p>
+        Upload your energy consumption data (CSV format) to receive a
+        personalized report with actionable recommendations and visual insights.
+      </p>
+
+      <form id="upload-form">
+        <div class="upload-area">
+          <label for="file-upload" id="file-label">
+            <i class="fas fa-file-upload"></i> Choose CSV File
+          </label>
+          <input type="file" id="file-upload" name="file" accept=".csv" />
+          <div id="file-name">No file selected</div>
+        </div>
+        <button type="submit" id="submit-btn" disabled>
+          <i class="fas fa-magic"></i> Generate Report
+        </button>
+      </form>
+
+      <div class="loader" id="loader"><i class="fas fa-spinner"></i></div>
+      <div id="error-message" class="error" style="display: none"></div>
+
+      <div id="results-container">
+        <h2><i class="fas fa-chart-line"></i> Your Energy Profile</h2>
+        <div class="chart-grid">
+          <div class="chart-card">
+            <h3>Hourly Average Appliance Usage (Wh)</h3>
+            <div class="chart-canvas">
+              <canvas id="hourlyUsageChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Usage: Weekday vs. Weekend (Wh)</h3>
+            <div class="chart-canvas">
+              <canvas id="dayTypeUsageChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Appliance Usage vs. Outside Temperature (°C)</h3>
+            <div class="chart-canvas">
+              <canvas id="tempApplianceChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <h2 style="margin-top: 3rem">
+          <i class="fas fa-robot"></i> AI Energy Optimization Report
+        </h2>
+        <div id="ai-report"></div>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById("upload-form");
+      const fileInput = document.getElementById("file-upload");
+      const fileNameDisplay = document.getElementById("file-name");
+      const submitBtn = document.getElementById("submit-btn");
+      const loader = document.getElementById("loader");
+      const errorMessageDiv = document.getElementById("error-message");
+      const resultsContainer = document.getElementById("results-container");
+      const aiReportDiv = document.getElementById("ai-report");
+
+      // Chart instances
+      let hourlyChart, dayTypeChart, tempApplianceChart;
+
+      // Function to destroy existing charts
+      function destroyCharts() {
+        if (hourlyChart) hourlyChart.destroy();
+        if (dayTypeChart) dayTypeChart.destroy();
+        if (tempApplianceChart) tempApplianceChart.destroy();
+        hourlyChart = dayTypeChart = tempApplianceChart = null;
+      }
+
+      fileInput.addEventListener("change", () => {
+        if (fileInput.files.length > 0) {
+          fileNameDisplay.textContent = fileInput.files[0].name;
+          submitBtn.disabled = false;
+        } else {
+          fileNameDisplay.textContent = "No file selected";
+          submitBtn.disabled = true;
+        }
+        resultsContainer.style.display = "none";
+        errorMessageDiv.style.display = "none";
+        destroyCharts(); // Clear charts when new file is selected
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+
+        // Reset UI
+        aiReportDiv.innerHTML = "";
+        errorMessageDiv.style.display = "none";
+        resultsContainer.style.display = "none";
+        loader.style.display = "flex"; // Show loader
+        submitBtn.disabled = true;
+        submitBtn.innerHTML =
+          '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+
+        destroyCharts(); // Destroy existing charts before new ones are drawn
+
+        try {
+          const response = await fetch("/analyze", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "An unknown error occurred.");
+          }
+
+          // Render AI Report (Markdown to HTML)
+          aiReportDiv.innerHTML = marked.parse(data.report || "");
+
+          // Render Charts
+          renderCharts(data.charts);
+
+          resultsContainer.style.display = "block"; // Show results section
+        } catch (error) {
+          errorMessageDiv.textContent = `⚠️ Error: ${error.message}`;
+          errorMessageDiv.style.display = "block";
+        } finally {
+          // Restore UI
+          loader.style.display = "none";
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<i class="fas fa-magic"></i> Generate Report';
+        }
+      });
+
+      function renderCharts(chartData) {
+        const noDataTextColor = "#6c757d";
+
+        // Hourly Average Usage Chart
+        const hourlyCtx = document
+          .getElementById("hourlyUsageChart")
+          .getContext("2d");
+        if (chartData.hourly_avg && chartData.hourly_avg.labels.length > 0) {
+          hourlyChart = new Chart(hourlyCtx, {
+            type: "bar",
+            data: {
+              labels: chartData.hourly_avg.labels.map((hour) => `${hour}:00`),
+              datasets: [
+                {
+                  label: "Avg. Appliances Usage (Wh)",
+                  data: chartData.hourly_avg.data,
+                  backgroundColor: "rgba(0, 123, 255, 0.7)",
+                  borderColor: "rgba(0, 123, 255, 1)",
+                  borderWidth: 1,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false, // OK because we constrain via CSS
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  title: { display: true, text: "Watt-hours (Wh)" },
+                },
+                x: { title: { display: true, text: "Hour of Day" } },
+              },
+              plugins: {
+                tooltip: {
+                  callbacks: {
+                    title: (context) => `Hour: ${context[0].label}`,
+                    label: (context) => `Avg. Usage: ${context.parsed.y} Wh`,
+                  },
+                },
+                legend: { display: false },
+              },
+            },
+          });
+        } else {
+          hourlyCtx.font = "16px 'Poppins'";
+          hourlyCtx.fillStyle = noDataTextColor;
+          hourlyCtx.textAlign = "center";
+          hourlyCtx.fillText(
+            "No hourly data available.",
+            hourlyCtx.canvas.width / 2,
+            hourlyCtx.canvas.height / 2
+          );
+        }
+
+        // Weekday vs. Weekend Usage Chart
+        const dayTypeCtx = document
+          .getElementById("dayTypeUsageChart")
+          .getContext("2d");
+        if (
+          chartData.day_type_avg &&
+          chartData.day_type_avg.labels.length > 0
+        ) {
+          dayTypeChart = new Chart(dayTypeCtx, {
+            type: "pie",
+            data: {
+              labels: chartData.day_type_avg.labels,
+              datasets: [
+                {
+                  data: chartData.day_type_avg.data,
+                  backgroundColor: [
+                    "rgba(40, 167, 69, 0.7)",
+                    "rgba(255, 193, 7, 0.7)",
+                  ],
+                  borderColor: ["rgba(40, 167, 69, 1)", "rgba(255, 193, 7, 1)"],
+                  borderWidth: 1,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                tooltip: {
+                  callbacks: {
+                    label: (context) =>
+                      `${context.label}: ${context.parsed} Wh`,
+                  },
+                },
+                legend: { position: "bottom" },
+              },
+            },
+          });
+        } else {
+          dayTypeCtx.font = "16px 'Poppins'";
+          dayTypeCtx.fillStyle = noDataTextColor;
+          dayTypeCtx.textAlign = "center";
+          dayTypeCtx.fillText(
+            "No weekday/weekend data available.",
+            dayTypeCtx.canvas.width / 2,
+            dayTypeCtx.canvas.height / 2
+          );
+        }
+
+        // Temperature vs. Appliance Usage Chart (Scatter)
+        const tempApplianceCtx = document
+          .getElementById("tempApplianceChart")
+          .getContext("2d");
+        if (
+          chartData.temp_vs_appliances &&
+          chartData.temp_vs_appliances.x.length > 0
+        ) {
+          tempApplianceChart = new Chart(tempApplianceCtx, {
+            type: "scatter",
+            data: {
+              datasets: [
+                {
+                  label: "Appliance Usage (Wh)",
+                  data: chartData.temp_vs_appliances.x.map((temp, i) => ({
+                    x: temp,
+                    y: chartData.temp_vs_appliances.y[i],
+                  })),
+                  backgroundColor: "rgba(255, 99, 132, 0.6)",
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: {
+                  type: "linear",
+                  position: "bottom",
+                  title: { display: true, text: "Outside Temperature (°C)" },
+                },
+                y: {
+                  beginAtZero: true,
+                  title: { display: true, text: "Appliance Usage (Wh)" },
+                },
+              },
+              plugins: {
+                tooltip: {
+                  callbacks: {
+                    label: (context) =>
+                      `Temp: ${context.parsed.x}°C, Usage: ${context.parsed.y} Wh`,
+                  },
+                },
+                legend: { display: false },
+              },
+            },
+          });
+        } else {
+          tempApplianceCtx.font = "16px 'Poppins'";
+          tempApplianceCtx.fillStyle = noDataTextColor;
+          tempApplianceCtx.textAlign = "center";
+          tempApplianceCtx.fillText(
+            "No temperature vs. appliance data available.",
+            tempApplianceCtx.canvas.width / 2,
+            tempApplianceCtx.canvas.height / 2
+          );
+        }
+      }
+
+      // (Optional) Re-render charts on resize to keep them crisp if layout changes a lot:
+      // window.addEventListener("resize", () => {
+      //   if (document.getElementById("results-container").style.display !== "none") {
+      //     const data = { /* re-fetch or cache your last data */ };
+      //   }
+      // });
+    </script>
+  </body>
+</html>
